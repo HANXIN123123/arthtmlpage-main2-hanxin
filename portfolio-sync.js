@@ -9,7 +9,17 @@ export async function startPortfolioSync() {
     const db = getDatabase(initializeApp(firebaseConfig));
     // 각각 구독하므로 main-page 쓰기 오류가 포트폴리오 읽기를 막지 않습니다.
     const unsubscribe = [
-      onValue(ref(db, 'callendar-setting'), snapshot => {const values=snapshot.val()?.dates || {};Object.keys(specialDates).forEach(k=>delete specialDates[k]);for(const [key,type] of Object.entries(values)){if(['available','deadline','holiday'].includes(type))specialDates[key]={type,label:{available:'작업가능',deadline:'마감임박',holiday:'휴일'}[type]};}renderCalendar(calYear,calMonth);},error=>console.warn('일정 연결 실패',error.code)),
+      onValue(ref(db, 'callendar-setting'), snapshot => {
+        const labels = {available: '작업가능', deadline: '마감임박', holiday: '휴일', closed: '마감'};
+        const dates = snapshot.val()?.dates || {};
+        Object.keys(specialDates).forEach(key => delete specialDates[key]);
+        for (const [key, type] of Object.entries(dates)) {
+          if (typeof type === 'string' && Object.hasOwn(labels, type)) {
+            specialDates[key] = {type, label: labels[type]};
+          }
+        }
+        renderCalendar(calYear, calMonth);
+      }, error => console.warn('일정 연결 실패', error.code)),
       ...viewer.subscribe(db, ref, onValue)
     ];
     window.addEventListener('pagehide', event => {
