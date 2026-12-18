@@ -49,7 +49,7 @@
       if (!category || !name || !Number.isSafeInteger(amount)) return;
       seen.add(parts[1]);
       if (!groups.has(category)) groups.set(category,[]);
-      groups.get(category).push([name, amount === 0 ? null : amount]);
+      groups.get(category).push([name, amount]);
     }
     for (const option of document.querySelectorAll('#select_option select.opSelect option, #goodsOrder select.opSelect option')) {
       add(option.value);

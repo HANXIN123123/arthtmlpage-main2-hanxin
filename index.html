@@ -704,6 +704,9 @@ ul,ol{list-style:none;}
             <!-- 작업유형 카테고리 -->
             <div class="est-cat-list" id="estCatList"></div>
 
+            <div id="rushTitle" style="margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text-sub)">빠른마감 문의 (하나만 선택)</div>
+            <div class="usage-select-group" id="rushGroup" role="radiogroup" aria-labelledby="rushTitle" style="margin-bottom:6px"></div>
+            <p class="estimate-note" style="margin-bottom:20px">빠른마감은 사전 문의가 필요합니다. 위 옵션의 0원 표기와 별개로 여기에서 선택한 비율만 합계에 반영됩니다.</p>
             <!-- 사용범위 -->
             <div style="margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text-sub);letter-spacing:.04em;text-transform:uppercase;">사용 범위 선택 (하나만 선택)</div>
             <div class="usage-select-group" id="usageGroup"></div>
@@ -850,7 +853,8 @@ window.addEventListener('load',()=>parent.postMessage({type:'sliderHeight',value
 <script src="./portfolio-model.js?v=0.0.2"></script>
 <script src="./portfolio-view.js?v=0.0.2"></script>
 <script src="./design.js"></script>
-<script src="./estimate.js?v=20261219"></script>
+<script src="./price-options.js"></script>
+<script src="./estimate.js?v=20261219b"></script>
 <script src="./analytics-geometry.js"></script>
 <script src="./firebase-analytics.js"></script>
 <script src="./analytics-runtime.js"></script>
