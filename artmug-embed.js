@@ -25,7 +25,28 @@
     const version=++themeVersion;
     try {
       const {applyTheme}=await import(new URL('theme-engine.js?v=1',siteBase).href);
-      if(version===themeVersion && frame.isConnected) applyTheme(value,'artmug');
+      if(version!==themeVersion || !frame.isConnected || !applyTheme(value,'artmug')) return;
+      // The native logo has an orange matte. Keep the original image, alt text and link.
+      // These rules share the theme's lifetime and disappear together on OFF/reset.
+      const style=document.getElementById('hanxin-commission-theme');
+      const {accent,end,angle,gradient,onAccent}=value.settings;
+      if(![accent,end,onAccent].every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)) || !Number.isInteger(angle))return;
+      const paint=gradient?'linear-gradient('+angle+'deg,'+accent+','+end+')':accent;
+      style.textContent+=`
+        #topUtil,body.sub #top_menu{isolation:isolate}
+        #topUtil #logo img,body.sub #top_menu img[title="아트머그 홈"]{
+          filter:grayscale(1) brightness(.68) contrast(3.1)!important;
+          mix-blend-mode:screen!important
+        }
+        #topUtil #topbtn1,#topUtil #topbtn2{background:rgba(0,0,0,.14)!important;color:${onAccent}!important}
+        #topUtil #topbtn2{background:rgba(0,0,0,.07)!important}
+        #topUtil :is(#topbtn1,#topbtn2):hover{background:rgba(0,0,0,.24)!important}
+        #wrapBody #goods_head{background:transparent!important}
+        #goodsOrder .head,#goodsInfo .head{background:${paint}!important;color:${onAccent}!important}
+        #goodsOrder .btn_qna{box-shadow:inset 0 0 0 1.5px currentColor}
+        #goodsOrder .btn_qna,#goodsOrder .btn_order{border-radius:12px}
+        #goodsOrder .btn_qna:hover,#goodsOrder .btn_order:hover{filter:brightness(.94)}
+      `;
     }catch{ console.warn('아트머그 테마를 불러오지 못했습니다.'); }
   }
   // 자식 페이지가 아직 로드되지 않았어도 PC→모바일 이동의 표식을 이어갑니다.
