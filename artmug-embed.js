@@ -16,6 +16,18 @@
   const origin = frameURL.origin;
   const fullHeight = frameURL.searchParams.get('embed') === 'full';
   const channel = 'artmug-embed-v1';
+  const query = new URLSearchParams(location.search);
+  const themeTarget = ['https://artmug.kr','https://www.artmug.kr','https://m.artmug.kr'].includes(location.origin)
+    && query.get('channel')==='view' && query.get('uid')==='54223'
+    && origin==='https://hanxin123123.github.io' && frameURL.pathname==='/arthtmlpage-main2-hanxin/';
+  let themeVersion=0;
+  async function receiveTheme(value){
+    const version=++themeVersion;
+    try {
+      const {applyTheme}=await import(new URL('theme-engine.js?v=1',siteBase).href);
+      if(version===themeVersion && frame.isConnected) applyTheme(value,'artmug');
+    }catch{ console.warn('아트머그 테마를 불러오지 못했습니다.'); }
+  }
   // 자식 페이지가 아직 로드되지 않았어도 PC→모바일 이동의 표식을 이어갑니다.
   let boardEntry=false;
   try{const u=new URL(location.href),uid=u.searchParams.get('uid');if(uid&&/(^|\.)artmug\.kr$/.test(u.hostname)){const key='artmug-board:'+uid,old=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);if(u.searchParams.get('no_vcnt')==='1'){sessionStorage.setItem(key,JSON.stringify({at:Date.now()}));boardEntry=true;}else if(old&&Date.now()-old.at<=15000){sessionStorage.setItem(key,JSON.stringify(old));boardEntry=true;}}}catch{boardEntry=new URL(location.href).searchParams.get('no_vcnt')==='1';}
@@ -128,6 +140,10 @@ overlay.append(image,close); document.body.appendChild(overlay);
   }
   window.addEventListener('message',event=>{
     if(event.source !== frame.contentWindow || event.origin !== origin || event.data?.channel !== channel) return;
+    if(themeTarget && event.data.type==='commission-theme') {
+      receiveTheme(event.data.theme);
+      return;
+    }
     if(event.data.type === 'request-prices') sendPrices();
     if(event.data.type === 'ready') schedule();
     if (fullHeight && event.data.type === 'content-height') {

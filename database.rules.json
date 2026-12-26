@@ -2,6 +2,10 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "theme": {
+      ".read": true,
+      ".write": false
+    },
     "main-page": {
       ".read": true
     },
