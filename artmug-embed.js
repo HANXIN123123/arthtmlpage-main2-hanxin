@@ -24,17 +24,18 @@
   async function receiveTheme(value){
     const version=++themeVersion;
     try {
-      const {applyTheme}=await import(new URL('theme-engine.js?v=1',siteBase).href);
+      const {applyTheme,themeForDevice}=await import(new URL('theme-engine.js?v=2',siteBase).href);
+      value=themeForDevice(value,location);
       if(version!==themeVersion || !frame.isConnected || !applyTheme(value,'artmug')) return;
       // The native logo has an orange matte. Keep the original image, alt text and link.
       // These rules share the theme's lifetime and disappear together on OFF/reset.
       const style=document.getElementById('hanxin-commission-theme');
-      const {accent,end,angle,gradient,onAccent}=value.settings;
-      if(![accent,end,onAccent].every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)) || !Number.isInteger(angle))return;
+      const {accent,end,angle,gradient,onAccent,line,surface,ink,muted}=value.settings;
+      if(![accent,end,onAccent,line,surface,ink,muted].every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)) || !Number.isInteger(angle))return;
       const paint=gradient?'linear-gradient('+angle+'deg,'+accent+','+end+')':accent;
       style.textContent+=`
         #topUtil,body.sub #top_menu{isolation:isolate}
-        #topUtil #logo img,body.sub #top_menu img[title="아트머그 홈"]{
+        #topUtil #logo img,body.sub #top_menu>div>ul>a>img{
           filter:grayscale(1) brightness(.68) contrast(3.1)!important;
           mix-blend-mode:screen!important
         }
@@ -46,6 +47,44 @@
         #goodsOrder .btn_qna{box-shadow:inset 0 0 0 1.5px currentColor}
         #goodsOrder .btn_qna,#goodsOrder .btn_order{border-radius:12px}
         #goodsOrder .btn_qna:hover,#goodsOrder .btn_order:hover{filter:brightness(.94)}
+
+        /* The mobile header has its own solid layer and three orange-backed icons. */
+        body.sub #top_menu>div{background:transparent!important}
+        body.sub #header .badge_top{background:${surface}!important;color:${accent}!important}
+        body.sub #goodsName .left,body.sub #goodsDetail .copyr,body.sub #goodsOpQty .vat_guide{color:${muted}!important}
+        body.sub #writerInfo #wrInfo_detail .orange b,body.sub #goodsOpQty .tPrice span{color:${accent}!important}
+        body.sub #writerInfo #receive_Y:has(>img[src$="/icon_receive_y.png"]){
+          isolation:isolate;background:${paint}!important;border-radius:6px;overflow:hidden
+        }
+        body.sub #writerInfo #receive_Y>img[src$="/icon_receive_y.png"]{
+          display:block;filter:grayscale(1) brightness(.68) contrast(3.1) invert(1)!important;mix-blend-mode:screen!important
+        }
+        body.sub #select_option .folder_open,body.sub #goodsMoreInfo .folder_link,
+        body.sub #goodsOpQty .add_price dl:nth-child(2),body.sub #writerInfo .bill_mark{
+          background-color:color-mix(in srgb,${accent} 8%,${surface})!important;
+          color:${accent}!important;border-color:${line}!important
+        }
+        body.sub #goodsMoreInfo .folder_link :is(a,span,em){color:${accent}!important}
+        body.sub #goodsOpQty :is(select,input,.add_price),body.sub #goodsDetail .btn_open{
+          background-color:${surface}!important;border-color:${line}!important;color:${ink}!important
+        }
+        body.sub #goodsOpQty .goodsOpListDiv,body.sub #goodsInfo ol{border-color:${line}!important}
+        body.sub #goodsOpQty .goodsOpListDiv div,body.sub #goodsInfo dl{color:${ink}!important}
+        body.sub #goodsOpQty :is(.btn1,.btn2,.add_price,select),body.sub #goodsDetail .btn_open_btn{
+          border-radius:10px;overflow:hidden
+        }
+        body.sub #goodsDetail .btn_open_btn{
+          background:${paint}!important;color:${onAccent}!important;border-color:${accent}!important
+        }
+        body.sub #goodsOpQty :is(.btn1,.btn2):active,body.sub #goodsMoreInfo .folder_link:active{filter:brightness(.94)}
+        body.sub :is(#goodsName,#writerInfo,#select_option){
+          margin:10px 2.5%;border-radius:14px;box-shadow:0 0 0 1px ${line}
+        }
+        body.sub #writerInfo :is(#wrInfo,#wrInfo_detail),body.sub #select_option .folder_open{border-radius:inherit}
+        body.sub #select_option .folder_open{border-bottom-left-radius:0;border-bottom-right-radius:0}
+        body.sub #goodsName,body.sub #writerInfo #wrInfo_detail{border-bottom:0}
+        body.sub #goodsDetail{border-radius:14px}
+
       `;
     }catch{ console.warn('아트머그 테마를 불러오지 못했습니다.'); }
   }

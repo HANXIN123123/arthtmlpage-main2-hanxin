@@ -124,3 +124,14 @@ export function applyTheme(value,area,doc=document){
   if(!current)doc.head.append(style);
   return true;
 }
+
+// Use the actual Artmug route, including on wide tablets and narrow desktop windows.
+// Standalone pages follow Artmug's UA classification when there is no parent route.
+export function themeForDevice(value,route){
+  if(!value || value.enabled!==true)return null;
+  const target=value.target??'both';
+  if(target==='both')return value;
+  const mobile=route ? route.pathname.startsWith('/m/') || route.hostname==='m.artmug.kr'
+    : /Mobi|Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  return target===(mobile?'mobile':'pc')?value:null;
+}

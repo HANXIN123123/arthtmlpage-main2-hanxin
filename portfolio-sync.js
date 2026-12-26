@@ -49,7 +49,7 @@ export async function startPortfolioSync() {
 
 // Keep the theme subscription independent of portfolio and calendar rendering.
 function subscribeTheme(db, ref, onValue) {
-  let parentOrigin, last, revision=0, stopped=false;
+  let parentOrigin, route, latest, last, revision=0, stopped=false;
   try { parentOrigin=new URL(document.referrer).origin; } catch {}
   const canPost=parent!==window && ['https://artmug.kr','https://www.artmug.kr','https://m.artmug.kr'].includes(parentOrigin);
   function send(){
@@ -58,17 +58,27 @@ function subscribeTheme(db, ref, onValue) {
   // The outer script can attach after the first database response.
   function handshake(event){
     if(event.source===parent && event.origin===parentOrigin && event.data?.channel==='artmug-embed-v1' && event.data.type==='context'){
-      send();
+      try{
+        const url=new URL(event.data.url);
+        if(url.origin!==parentOrigin)return;
+        route=url;
+      }catch{return;}
       window.removeEventListener('message',handshake);
+      if(latest!==undefined)render(latest);
     }
   }
-  if(canPost) window.addEventListener('message',handshake);
+  if(canPost){
+    window.addEventListener('message',handshake);
+    parent.postMessage({channel:'artmug-embed-v1',type:'ready'},parentOrigin);
+  }
   async function render(value){
     const turn=++revision;
     try {
-      const {applyTheme}=await import('./theme-engine.js?v=1');
+      latest=value;
+      const {applyTheme,themeForDevice}=await import('./theme-engine.js?v=2');
       if(stopped || turn!==revision)return;
-      last=applyTheme(value,'main')?value:null;
+      const selected=themeForDevice(value,route);
+      last=applyTheme(selected,'main')?selected:null;
       send();
     } catch { console.warn('테마 모듈을 불러오지 못했습니다.'); }
   }
