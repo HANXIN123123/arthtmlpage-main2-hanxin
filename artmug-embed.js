@@ -20,13 +20,14 @@
   const themeTarget = ['https://artmug.kr','https://www.artmug.kr','https://m.artmug.kr'].includes(location.origin)
     && query.get('channel')==='view' && query.get('uid')==='54223'
     && origin==='https://hanxin123123.github.io' && frameURL.pathname==='/arthtmlpage-main2-hanxin/';
+  const mobilePage=themeTarget && (location.pathname.startsWith('/m/') || location.hostname==='m.artmug.kr');
   let themeVersion=0;
   async function receiveTheme(value){
     const version=++themeVersion;
     try {
       const {applyTheme,themeForDevice}=await import(new URL('theme-engine.js?v=2',siteBase).href);
       value=themeForDevice(value,location);
-      if(version!==themeVersion || !frame.isConnected || !applyTheme(value,'artmug')) return;
+      if(version!==themeVersion || (!mobilePage && !frame.isConnected) || !applyTheme(value,'artmug')) return;
       // The native logo has an orange matte. Keep the original image, alt text and link.
       // These rules share the theme's lifetime and disappear together on OFF/reset.
       const style=document.getElementById('hanxin-commission-theme');
@@ -84,9 +85,49 @@
         body.sub #select_option .folder_open{border-bottom-left-radius:0;border-bottom-right-radius:0}
         body.sub #goodsName,body.sub #writerInfo #wrInfo_detail{border-bottom:0}
         body.sub #goodsDetail{border-radius:14px}
+        body.sub #goodsDetail .hanxin-main-link{background:${paint}!important;color:${onAccent}!important}
 
       `;
     }catch{ console.warn('아트머그 테마를 불러오지 못했습니다.'); }
+  }
+  if(mobilePage){
+    // 모바일 외부 화면은 iframe 로딩 여부와 무관하게 공개 테마를 읽습니다.
+    // 이후 들어온 실시간 변경(OFF/초기화 포함)을 느린 응답이 덮어쓰지 않도록 합니다.
+    let request=0;
+    async function readMobileTheme(){
+      const turn=++request, before=themeVersion;
+      try{
+        const response=await fetch('https://artmug-hanxin2-default-rtdb.firebaseio.com/theme.json',{
+          cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'
+        });
+        if(!response.ok)return;
+        const value=await response.json();
+        if(turn===request && before===themeVersion)await receiveTheme(value);
+      }catch{ /* The iframe can still supply the live theme. */ }
+    }
+    readMobileTheme();
+    window.addEventListener('pageshow',event=>{if(event.persisted)readMobileTheme()});
+    window.addEventListener('online',readMobileTheme);
+
+    // 아트머그가 본문을 제거하면 자동 이동 없이 작가의 공개 페이지 링크만 제공합니다.
+    const detail=frame.closest('#goodsDetail');
+    const content=frame.closest('.showcontent');
+    if(detail && content && content.parentElement){
+      const observer=new MutationObserver(()=>{
+        if(frame.isConnected || !detail.isConnected)return;
+        observer.disconnect();
+        const link=document.createElement('a');
+        link.className='hanxin-main-link';
+        link.href=siteBase.href;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.textContent='디자인 한신 메인페이지 열기 ↗';
+        link.style.cssText='display:block;text-align:center;padding:16px;margin:16px 0;border:1px solid currentColor;border-radius:12px;font-weight:700;line-height:1.5';
+        detail.prepend(link);
+        readMobileTheme();
+      });
+      observer.observe(content.parentElement,{childList:true,subtree:true});
+    }
   }
   // 자식 페이지가 아직 로드되지 않았어도 PC→모바일 이동의 표식을 이어갑니다.
   let boardEntry=false;
